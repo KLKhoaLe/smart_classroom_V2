@@ -284,8 +284,11 @@ function useRuleAssistant() {
 
 // ---------------------------------------------------------------- node factories
 const pos = (col, row = 0) => [col * 240, row * 200];
-const node = (wf, name, type, typeVersion, parameters, position) =>
-  ({ parameters, id: uuid(wf + ':' + name), name, type, typeVersion, position });
+const node = (wf, name, type, typeVersion, parameters, position) => ({
+  parameters, id: uuid(wf + ':' + name), name, type, typeVersion, position,
+  // n8n only registers production webhooks for nodes that carry a webhookId.
+  ...(type === 'n8n-nodes-base.webhook' ? { webhookId: uuid(wf + ':webhook:' + name) } : {})
+});
 const code = (wf, name, fn, position, mode) =>
   node(wf, name, 'n8n-nodes-base.code', 2, { ...(mode ? { mode } : {}), jsCode: body(fn) }, position);
 const contextNode = (wf, position) => node(wf, 'Get AI Context', 'n8n-nodes-base.httpRequest', 4.2, {
@@ -307,8 +310,10 @@ const ifNode = (wf, name, expr, position) => node(wf, name, 'n8n-nodes-base.if',
 const link = (...names) => ({ main: names.map(n => (Array.isArray(n) ? n : [n]).map(node => ({ node, type: 'main', index: 0 }))) });
 const sticky = (wf, name, content, position, width = 560, height = 360) =>
   node(wf, name, 'n8n-nodes-base.stickyNote', 1, { content, width, height }, position);
+// Stable workflow id: re-importing updates the same workflow instead of creating a copy.
+const workflowId = name => createHash('sha256').update('workflow:' + name).digest('base64').replace(/[^A-Za-z0-9]/g, '').slice(0, 16);
 const workflow = (name, nodes, connections) => ({
-  name, nodes, connections, active: false, settings: { executionOrder: 'v1' }, tags: []
+  id: workflowId(name), name, nodes, connections, active: false, settings: { executionOrder: 'v1' }, tags: []
 });
 
 // ---------------------------------------------------------------- WF13

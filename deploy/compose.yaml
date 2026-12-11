@@ -1,0 +1,130 @@
+# Whole stack on one host: postgres, backend, frontend, simulator, n8n behind Caddy (automatic HTTPS).
+# Run from this folder:  docker compose up -d --build
+# Only Caddy is published (80/443). Services talk to each other by name on the internal network.
+name: smart-room
+
+x-app-token: &app_token ${API_TOKEN:?set API_TOKEN in deploy/.env}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smart_classroom_v2
+      POSTGRES_USER: smartuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smartuser -d smart_classroom_v2"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ../backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: smart_classroom_v2
+      DB_USER: smartuser
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      FRONTEND_ORIGIN: https://app.${DOMAIN}
+      API_TOKEN: *app_token
+      N8N_AUTOMATION_WEBHOOK_URL: http://n8n:5678/webhook/master-automation-v3
+      N8N_TOKEN: ${N8N_MANUAL_TOKEN}
+      N8N_FORECAST_WEBHOOK_URL: http://n8n:5678/webhook/ai-forecast
+      N8N_ASSISTANT_WEBHOOK_URL: http://n8n:5678/webhook/ai-assistant
+      INTERNAL_WEBHOOK_TOKEN: ${INTERNAL_WEBHOOK_TOKEN}
+      WEATHER_MODE: ${WEATHER_MODE:-live}
+      WEATHER_LATITUDE: ${WEATHER_LATITUDE:-16.05}
+      WEATHER_LONGITUDE: ${WEATHER_LONGITUDE:-108.20}
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ../frontend
+      args:
+        SIMULATOR_PUBLIC_URL: https://sim.${DOMAIN}
+    depends_on: [backend]
+    environment:
+      BACKEND_URL: http://backend:3001
+      API_TOKEN: *app_token
+    restart: unless-stopped
+
+  simulator:
+    build: ../simulator
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4310
+      # Sent as Bearer to backend (API_TOKEN) and to WF01 (SIMULATOR_WEBHOOK_TOKEN): same value.
+      OUTBOUND_TOKEN: *app_token
+      # Used only on first start (no saved config yet).
+      SIM_MODE: http
+      SIM_TELEMETRY_URL: http://n8n:5678/webhook/simulator-telemetry
+      SIM_HEARTBEAT_URL: http://backend:3001/api/devices/heartbeat
+      SIM_ACK_URL: http://backend:3001/api/commands/ack
+      SIM_CLAIM_URL: http://backend:3001/api/commands/claim
+    volumes:
+      - sim_data:/app/data
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.39.8}
+    environment:
+      N8N_HOST: n8n.${DOMAIN}
+      N8N_PROTOCOL: https
+      N8N_PORT: 5678
+      N8N_PROXY_HOPS: 1
+      N8N_WEBHOOK_URL: https://n8n.${DOMAIN}/
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY}
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+      TZ: Asia/Ho_Chi_Minh
+      # Workflows read their settings through $env.
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # ---- Smart room workflow settings ----
+      BACKEND_BASE_URL: http://backend:3001
+      BACKEND_API_TOKEN: *app_token
+      SIMULATOR_WEBHOOK_TOKEN: *app_token
+      # Workflow-to-workflow calls stay inside Docker.
+      N8N_PUBLIC_URL: http://n8n:5678
+      INTERNAL_WEBHOOK_TOKEN: ${INTERNAL_WEBHOOK_TOKEN}
+      N8N_MANUAL_TOKEN: ${N8N_MANUAL_TOKEN}
+      FLOW03_DISPATCH_MODE: BACKEND
+      AI_ENABLED: ${AI_ENABLED:-true}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      AI_FORECAST_ROOM: A101
+      MONITORING_EMAIL_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ../n8n-workflows:/workflows:ro
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    depends_on: [frontend, n8n, simulator]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sim_auth.caddy:/etc/caddy/sim_auth.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  sim_data:
+  n8n_data:
+  caddy_data:
+  caddy_config:

@@ -1,4 +1,5 @@
 {
+  "id": "R0pE7vy1ow9cMpGe",
   "name": "13_AI_WEATHER_FORECAST",
   "nodes": [
     {
@@ -15,7 +16,8 @@
       "position": [
         0,
         0
-      ]
+      ],
+      "webhookId": "6dbc09f0-f256-4b7f-857a-e0e3f3993548"
     },
     {
       "parameters": {

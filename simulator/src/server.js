@@ -9,6 +9,8 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const dataDir=process.env.DATA_DIR||resolve(root,'data');mkdirSync(dataDir,{recursive:true});
 const configFile=resolve(dataDir,'config.json');let config=defaults();
 if(existsSync(configFile)){try{config=JSON.parse(readFileSync(configFile,'utf8'));}catch(e){console.error('config.json không đọc được. Hãy sửa hoặc đổi tên file:',e.message);process.exit(1);}}
+// First start in Docker: take connection URLs from the environment; the UI can still change them later.
+else for(const [key,name] of [['mode','SIM_MODE'],['telemetry_url','SIM_TELEMETRY_URL'],['heartbeat_url','SIM_HEARTBEAT_URL'],['ack_url','SIM_ACK_URL'],['claim_url','SIM_CLAIM_URL']])if(process.env[name])config[key]=process.env[name];
 const persist=c=>{writeFileSync(configFile+'.tmp',JSON.stringify(c,null,2));renameSync(configFile+'.tmp',configFile);};
 const sim=new Simulator({config,persist});
 const timer=setInterval(()=>sim.tick().catch(e=>sim.log('error',e.message)),250);

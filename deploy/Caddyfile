@@ -1,0 +1,18 @@
+# Caddy requests HTTPS certificates automatically (ports 80 and 443 must be open).
+
+# Dashboard (Next.js). The backend API stays private; the dashboard proxies it server-side.
+app.{$DOMAIN} {
+	encode gzip
+	reverse_proxy frontend:3000
+}
+
+# n8n editor and webhooks (n8n has its own login).
+n8n.{$DOMAIN} {
+	reverse_proxy n8n:5678
+}
+
+# Simulator UI, protected by a password (created by init.sh).
+sim.{$DOMAIN} {
+	import /etc/caddy/sim_auth.caddy
+	reverse_proxy simulator:4310
+}
