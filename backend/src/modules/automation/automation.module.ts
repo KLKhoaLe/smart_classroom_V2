@@ -5,7 +5,7 @@ import { randomUUID, createHash } from 'node:crypto';
 
 import { actuatorLevel } from '../../common/actuator-level';
 
-import { OutdoorWeather } from './outdoor-weather';
+import { outdoorWeather } from './outdoor-weather';
 
 const TYPES = ['FAN','LIGHT','VENTILATION','DEHUMIDIFIER'];
 const ACTIVE = ['PENDING','QUEUED','SENT'];
@@ -153,7 +153,7 @@ export class AutomationService {
 
 @Controller('automation')
 export class AutomationController {
- private readonly weather = new OutdoorWeather();
+ private readonly weather = outdoorWeather;
  constructor(private readonly service:AutomationService){}
  @Get('outdoor-weather') outdoorWeather(){return this.weather.read();}
  @Post('resolve') resolve(@Body() b:ResolveAutomationDto){return this.service.resolve(b);}

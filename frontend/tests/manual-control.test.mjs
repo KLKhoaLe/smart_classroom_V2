@@ -106,3 +106,12 @@ test('proxy permits incident/report detail reads and only scoped workflow/UI mut
  assert.equal(isAllowedBackendMutation('PATCH',['reports',device]),true);assert.equal(isAllowedBackendMutation('PATCH',['notifications',device,'read']),true);
  assert.equal(isAllowedBackendMutation('POST',['automation','resolve']),false);assert.equal(isAllowedBackendMutation('DELETE',['incidents',device]),false);
 });
+
+test('proxy exposes AI UI routes but keeps n8n-only AI routes private',()=>{
+ for(const r of [['ai','weather','scenario'],['ai','forecast','A101'],['ai','assistant','A101']])assert.equal(isAllowedBackendGet(r),true,r.join('/'));
+ for(const r of [['ai','weather','scenario'],['ai','forecast','A101','run'],['ai','assistant','A101']])assert.equal(isAllowedBackendMutation('POST',r),true,r.join('/'));
+ assert.equal(isAllowedBackendGet(['ai','context','A101']),false);
+ assert.equal(isAllowedBackendMutation('POST',['ai','forecast','A101']),false);
+ assert.equal(isAllowedBackendGet(['ai','assistant','..']),false);
+ assert.equal(isAllowedBackendMutation('DELETE',['ai','assistant','A101']),false);
+});

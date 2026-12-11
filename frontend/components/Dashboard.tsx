@@ -4,6 +4,20 @@ import { useDashboard } from './useDashboard';
 import RoomReadings from './RoomReadings';
 import { formatSensor, formatTime, type DashboardData, type DecisionWeather } from '../lib/dashboard';
 import ManualControls from './ManualControls';
+import AiForecastPanel from './AiForecastPanel';
+import AiAssistant from './AiAssistant';
+import { FORECAST_ACTION_LABELS } from '../lib/ai';
+
+const AI_MODE_LABEL: Record<string, string> = { AI_LIVE: 'AI quyết định', AI_CACHE: 'AI (dùng lại kết quả gần nhất)', RULE: 'Quy tắc' };
+
+function DecisionSource({ decision }: { decision: DashboardData['decisions'][number] }) {
+  const e = decision.evidence;
+  const mode = e?.ai_mode ?? decision.source;
+  return <>
+    <span className={'pill ' + (decision.source === 'AI' ? 'ai' : 'muted')}>{AI_MODE_LABEL[mode] ?? decision.source}</span>
+    {typeof e?.ai_confidence === 'number' && <span className="pill">Tin cậy {Math.round(e.ai_confidence * 100)}%</span>}
+  </>;
+}
 
 export default function Dashboard() {
   const { dashboard, commands: commandResource, loading, refresh } = useDashboard();
@@ -29,6 +43,10 @@ export default function Dashboard() {
       <div><small>LỆNH ĐANG CHỜ</small><strong>{data?.stats.pending_commands ?? '—'}</strong></div>
       <div><small>SỰ CỐ CHƯA ĐÓNG</small><strong>{data?.stats.open_incidents ?? '—'}</strong></div>
     </div>
+    {data && <div className="ai-grid">
+      <AiForecastPanel room={data.devices[0]?.room_code ?? 'A101'} />
+      <AiAssistant room={data.devices[0]?.room_code ?? 'A101'} onCommandSent={() => void refresh()} />
+    </div>}
     {!data && !dashboard.error && <div className="panel empty">Đang tải dữ liệu…</div>}
     {data?.devices.length === 0 && <div className="panel empty">Chưa có thiết bị. Chạy npm run db:seed.</div>}
     {data?.devices.map(device => <section className="panel" key={device.id}>
@@ -60,8 +78,9 @@ export default function Dashboard() {
       <section className="panel">
         <h2>Quyết định gần đây</h2><p>Lý do và nguồn ra quyết định từ n8n.</p>
         {data?.decisions.map(decision => <div className="decision" key={decision.id}>
-          <div className="decision-meta"><b>{decision.device_code}</b><small>{formatTime(decision.created_at)}</small><span className="pill">{decision.source}</span></div>
-          <details><summary>Lý do quyết định</summary><p>{decision.reason}</p>
+          <div className="decision-meta"><b>{decision.device_code}</b><small>{formatTime(decision.created_at)}</small><span><DecisionSource decision={decision} /></span></div>
+          <p className="decision-reason">{decision.reason}</p>
+          <details><summary>Chi tiết điều khiển</summary>
             <AdaptiveSummary decision={decision} />
           </details>
         </div>)}
@@ -76,8 +95,10 @@ function WeatherDecision({ weather }: { weather: DecisionWeather }) {
   const source = weather.source === 'open-meteo' ? 'Open-Meteo' : 'Thời tiết mô phỏng';
   const action = weather.strategy === 'ventilate' ? 'Thông gió giảm ẩm'
     : weather.strategy === 'dehumidify' ? 'Dùng máy hút ẩm' : 'Theo quy tắc trong phòng';
+  const ahead = (weather.forecast_actions ?? []).map(a => FORECAST_ACTION_LABELS[a] ?? a);
   return <div className="weather-decision">
     <b>{action}</b><p>Điểm sương trong phòng {formatSensor(weather.indoor_dew, ' °C')} · ngoài trời {formatSensor(weather.outdoor_dew, ' °C')}</p>
+    {ahead.length > 0 && <p className="forecast-actions">{ahead.map(a => <span key={a} className="pill ai">⏱ {a}</span>)}</p>}
     <small>{source} · {formatTime(weather.observed_at)}</small>
   </div>;
 }

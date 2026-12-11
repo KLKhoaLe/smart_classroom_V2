@@ -14,11 +14,13 @@ import { CommandsService } from './modules/commands.service';
 import { DashboardService } from './modules/dashboard.service';
 import { IncidentReportService } from './modules/incident-report.service';
 import { AuthService } from './modules/auth.service';
+import { AiController } from './modules/ai/ai.controller';
+import { AiService } from './modules/ai/ai.service';
 
 @Module({
   imports: [DuongMonitoringModule, AutomationModule, DatabaseModule],
-  controllers: [ApiController],
+  controllers: [ApiController, AiController],
   providers: [DeviceService, TelemetryService, CommandsService, DashboardService,
-    IncidentReportService, AuthService, {provide: APP_GUARD, useClass: LocalGuard}]
+    IncidentReportService, AuthService, AiService, {provide: APP_GUARD, useClass: LocalGuard}]
 })
 export class AppModule {}

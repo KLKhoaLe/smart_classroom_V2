@@ -26,11 +26,15 @@ export type Device = {
 };
 
 export type DecisionWeather = {
-  source: 'open-meteo' | 'demo-dry' | 'demo-humid' | 'unavailable';
+  source: string;
   indoor_dew: number | null;
   outdoor_dew: number | null;
   observed_at: string | null;
   strategy: 'ventilate' | 'dehumidify' | 'indoor_policy';
+  scenario?: string | null;
+  outdoor_temperature?: number | null;
+  forecast_actions?: string[];
+  outlook?: { heat_risk: boolean; rain_risk: boolean; peak_temperature: number | null; max_rain_probability: number | null } | null;
 };
 
 export type DashboardData = {
@@ -38,7 +42,8 @@ export type DashboardData = {
   stats: { telemetry_count: number; pending_commands: number; open_incidents: number };
   decisions: {
     id: string; device_code?: string; source: string; reason: string; created_at: string;
-    evidence?: { actuator_levels?: { FAN?: number; LIGHT?: number }; weather?: DecisionWeather };
+    evidence?: { actuator_levels?: { FAN?: number; LIGHT?: number }; weather?: DecisionWeather;
+      ai_mode?: string; ai_confidence?: number | null; ai_model?: string | null; fallback_reason?: string | null };
   }[];
   manual_enabled: boolean;
   manual_levels_enabled?: boolean;

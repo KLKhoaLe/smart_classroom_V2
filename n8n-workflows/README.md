@@ -32,6 +32,15 @@ Webhook HTTP input nằm `$json.body`. Normalize body thành item gốc trước
 
 Flow03 nhận manual request từ backend qua N8N_AUTOMATION_WEBHOOK_URL. Chưa có API override nên phải hoàn thiện contract trước khi bật tính năng đó. UI hiện chỉ bật nút khi đã cấu hình webhook; cấu hình URL không chứng minh flow đã xử lý đủ nghiệp vụ.
 
+## Chức năng AI (WF13, WF14)
+
+| Flow | Việc làm | Webhook |
+|---|---|---|
+| 13 AI weather forecast | Dự báo nhiệt độ phòng 1–3 giờ tới từ dự báo Open-Meteo, đề xuất hành động đón đầu → proposal cho WF02 | `POST /webhook/ai-forecast` + lịch 30 phút |
+| 14 AI room assistant | Hiểu câu tiếng Việt → kế hoạch lệnh; backend gửi qua WF03 | `POST /webhook/ai-assistant` |
+
+Cấu hình và kịch bản demo: `docs/AI_FEATURES.md`. JSON của hai flow được sinh từ `ai/build.cjs`.
+
 ## Nguyên tắc
 
 - Giữ command_id từ backend, không tự tạo ID thứ hai khi dispatch/ACK.

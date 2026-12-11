@@ -150,7 +150,7 @@ test('Open-Meteo adapter coalesces reads, rejects stale weather and survives pro
  try{
    let count=0; const now=Math.floor(Date.now()/1000);
    const good=new OutdoorWeather(async url=>{
-     count++;assert.equal(url.searchParams.get('current'),'dew_point_2m');
+     count++;assert.ok(url.searchParams.get('current').split(',').includes('dew_point_2m'));
      return Response.json({current:{time:now,dew_point_2m:18.4}});
    });
    const values=await Promise.all([good.read(),good.read(),good.read()]);
