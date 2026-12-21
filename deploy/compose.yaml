@@ -81,7 +81,7 @@ services:
       N8N_PROTOCOL: https
       N8N_PORT: 5678
       N8N_PROXY_HOPS: 1
-      N8N_WEBHOOK_URL: https://n8n.${DOMAIN}/
+      WEBHOOK_URL: https://n8n.${DOMAIN}/
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY}
       GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
       TZ: Asia/Ho_Chi_Minh
