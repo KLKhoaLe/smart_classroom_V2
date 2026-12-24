@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseOverrides, remainingSeconds, countdown, overrideMode, manualPayload, sendManualRequest } from '../lib/manual-control.ts';
-import { isAllowedBackendGet,isAllowedBackendMutation } from '../lib/backend-routes.ts';
+import { isAllowedBackendGet,isAllowedBackendMutation,isSameOrigin } from '../lib/backend-routes.ts';
 
 const device = '20000000-0000-4000-8000-000000000001';
 const start = Date.parse('2026-10-20T12:00:00Z');
@@ -114,4 +114,12 @@ test('proxy exposes AI UI routes but keeps n8n-only AI routes private',()=>{
  assert.equal(isAllowedBackendMutation('POST',['ai','forecast','A101']),false);
  assert.equal(isAllowedBackendGet(['ai','assistant','..']),false);
  assert.equal(isAllowedBackendMutation('DELETE',['ai','assistant','A101']),false);
+});
+
+test('write guard accepts the public domain behind a proxy and rejects other sites', () => {
+  assert.equal(isSameOrigin('https://app.example.com', 'app.example.com'), true);
+  assert.equal(isSameOrigin('http://localhost:3000', 'localhost:3000'), true);
+  assert.equal(isSameOrigin('https://evil.example', 'app.example.com'), false);
+  assert.equal(isSameOrigin('http://localhost:4000', 'localhost:3000'), false);
+  for (const origin of [null, 'null', '']) assert.equal(isSameOrigin(origin, 'app.example.com'), false);
 });
