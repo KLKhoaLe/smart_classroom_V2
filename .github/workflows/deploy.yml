@@ -1,0 +1,44 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:        # cho phép bấm chạy tay trên tab Actions
+
+concurrency:
+  group: deploy             # 2 lần push liên tiếp thì chạy lần lượt, không chồng nhau
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: [backend, frontend, simulator]   # 3 phần chạy song song
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: if [ -f package-lock.json ]; then npm ci; fi   # simulator không có thư viện ngoài
+        working-directory: ${{ matrix.app }}
+      - run: npm test
+        working-directory: ${{ matrix.app }}
+
+  deploy:
+    needs: test             # test pass hết mới deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -e
+            cd ~/smart-room
+            git pull --ff-only
+            cd deploy
+            docker compose up -d --build
+            docker image prune -f
+            docker builder prune -f --filter until=168h   # xóa cache build cũ hơn 7 ngày
+            docker compose ps
