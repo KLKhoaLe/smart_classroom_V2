@@ -68,6 +68,15 @@ Các biến `BACKEND_BASE_URL`, token, `GROQ_API_KEY`… đã được truyền 
 | Dừng (giữ dữ liệu) | `docker compose down` |
 | Xóa sạch dữ liệu | `docker compose down -v` (không hoàn tác được) |
 
+Import lại WF11 và WF12 (báo cáo AI), chạy trong thư mục `deploy` sau khi `git pull`:
+```bash
+docker compose exec n8n n8n import:workflow --input=/workflows/11_DAILY_REPORT.json
+docker compose exec n8n n8n import:workflow --input=/workflows/12_WEEKLY_AI_OPTIMIZATION.json
+docker compose exec n8n n8n publish:workflow --id=5ruKQh3zhNNCHRpw
+docker compose exec n8n n8n publish:workflow --id=GUP9WDzFI5WPCmIf
+docker compose restart n8n
+```
+
 Các workflow trong repo có `id` cố định, nên import lại thì n8n cập nhật đúng workflow cũ thay vì tạo bản trùng.
 
 ## 7. Lỗi thường gặp

@@ -1,2 +1,3 @@
-import Records from '../../components/Records';
-export default function Page(){return <Records kind="reports"/>;}
+import Reports from '../../components/Reports';
+import './reports.css';
+export default function Page() { return <Reports />; }

@@ -16,11 +16,13 @@ import { IncidentReportService } from './modules/incident-report.service';
 import { AuthService } from './modules/auth.service';
 import { AiController } from './modules/ai/ai.controller';
 import { AiService } from './modules/ai/ai.service';
+import { RoomReportController } from './modules/reports/room-report.controller';
+import { RoomReportService } from './modules/reports/room-report.service';
 
 @Module({
   imports: [DuongMonitoringModule, AutomationModule, DatabaseModule],
-  controllers: [ApiController, AiController],
+  controllers: [ApiController, AiController, RoomReportController],
   providers: [DeviceService, TelemetryService, CommandsService, DashboardService,
-    IncidentReportService, AuthService, AiService, {provide: APP_GUARD, useClass: LocalGuard}]
+    IncidentReportService, AuthService, AiService, RoomReportService, {provide: APP_GUARD, useClass: LocalGuard}]
 })
 export class AppModule {}

@@ -73,3 +73,12 @@ Sau buổi demo, nhớ chọn lại **Thời tiết thật**.
 - luồng trợ lý → WF03.
 
 `npm test --prefix frontend` kiểm tra danh sách route mà proxy cho phép.
+
+## Báo cáo AI và duyệt ngưỡng (WF11, WF12)
+Trang **Báo cáo** tính số liệu trực tiếp từ telemetry; AI viết nhận xét, việc nên làm và có thể đề xuất ngưỡng mới.
+
+1. Chọn Ngày hoặc Tuần, bấm **Phân tích bằng AI**.
+2. Nếu có mục **Đề xuất đổi ngưỡng**, bấm **Duyệt và áp dụng**: hệ thống tạo phiên bản ngưỡng mới, WF02 dùng từ lượt cảm biến tiếp theo.
+3. Bấm **Quay lại ngưỡng trước đó**, hoặc mở **Lịch sử thay đổi ngưỡng** để chọn phiên bản cũ hơn.
+
+Mỗi lần duyệt chỉ đổi trong giới hạn: quạt ±2°C (24–34), độ ẩm ±10% (55–85), CO₂ ±200 ppm (800–1500), ánh sáng ±15% (15–60). AI chỉ đề xuất khi số liệu ủng hộ. Để demo, cho simulator chạy phòng nóng hoặc CO₂ cao vài phút trước khi phân tích.

@@ -40,6 +40,8 @@ services:
       N8N_TOKEN: ${N8N_MANUAL_TOKEN}
       N8N_FORECAST_WEBHOOK_URL: http://n8n:5678/webhook/ai-forecast
       N8N_ASSISTANT_WEBHOOK_URL: http://n8n:5678/webhook/ai-assistant
+      N8N_DAILY_REPORT_WEBHOOK_URL: http://n8n:5678/webhook/report-daily-now
+      N8N_WEEKLY_REPORT_WEBHOOK_URL: http://n8n:5678/webhook/report-weekly-now
       INTERNAL_WEBHOOK_TOKEN: ${INTERNAL_WEBHOOK_TOKEN}
       WEATHER_MODE: ${WEATHER_MODE:-live}
       WEATHER_LATITUDE: ${WEATHER_LATITUDE:-16.05}

@@ -100,10 +100,10 @@ test('proxy GET routes remain scoped to product reads and override reads', () =>
 
 test('proxy permits incident/report detail reads and only scoped workflow/UI mutations',()=>{
  assert.equal(isAllowedBackendGet(['incidents']),true);assert.equal(isAllowedBackendGet(['incidents',device]),true);
- assert.equal(isAllowedBackendGet(['reports',device]),true);assert.equal(isAllowedBackendGet(['reports','weekly','context','A101']),true);
- assert.equal(isAllowedBackendMutation('POST',['incidents']),true);assert.equal(isAllowedBackendMutation('POST',['reports','daily','A101']),true);
- assert.equal(isAllowedBackendMutation('POST',['reports','weekly','A101']),true);assert.equal(isAllowedBackendMutation('PATCH',['incidents',device]),true);
- assert.equal(isAllowedBackendMutation('PATCH',['reports',device]),true);assert.equal(isAllowedBackendMutation('PATCH',['notifications',device,'read']),true);
+ assert.equal(isAllowedBackendGet(['room-reports','A101']),true);assert.equal(isAllowedBackendGet(['room-reports','A101','history']),true);assert.equal(isAllowedBackendGet(['room-reports','A101','context']),false);
+ assert.equal(isAllowedBackendMutation('POST',['incidents']),true);for(const a of ['run','decision','rollback'])assert.equal(isAllowedBackendMutation('POST',['room-reports','A101',a]),true);
+ assert.equal(isAllowedBackendMutation('POST',['room-reports','A101']),false);assert.equal(isAllowedBackendMutation('PATCH',['incidents',device]),true);
+ assert.equal(isAllowedBackendMutation('PATCH',['reports',device]),false);assert.equal(isAllowedBackendMutation('PATCH',['notifications',device,'read']),true);
  assert.equal(isAllowedBackendMutation('POST',['automation','resolve']),false);assert.equal(isAllowedBackendMutation('DELETE',['incidents',device]),false);
 });
 
