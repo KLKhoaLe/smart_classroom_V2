@@ -2,11 +2,9 @@
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { aiRequest, describeCommand, type ChatHistory, type ChatMessage } from '../lib/ai';
+import { listen, speechErrorMessage, type Recognition } from '../lib/speech';
 
 const SUGGESTIONS = ['Nóng quá', 'Bật quạt mức 3 và tắt đèn', 'Phòng ngột ngạt quá', 'Chuẩn bị thuyết trình', 'Phòng đang bao nhiêu độ?', 'Tắt tất cả thiết bị'];
-
-type Recognition = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; stop(): void;
-  onresult: ((e: any) => void) | null; onerror: ((e: any) => void) | null; onend: (() => void) | null };
 
 function getRecognition(): Recognition | null {
   if (typeof window === 'undefined') return null;
@@ -37,7 +35,7 @@ export default function AiAssistant({ room, onCommandSent }: { room: string; onC
   const [listening, setListening] = useState(false);
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(true);
-  const recognition = useRef<Recognition | null>(null);
+  const session = useRef<{ stop(): void } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -66,23 +64,19 @@ export default function AiAssistant({ room, onCommandSent }: { room: string; onC
   function onSubmit(e: FormEvent) { e.preventDefault(); void send(input); }
 
   function toggleVoice() {
-    if (listening) { recognition.current?.stop(); return; }
+    if (listening) { session.current?.stop(); return; }
     const r = getRecognition();
     if (!r) return;
-    recognition.current = r;
-    let finalText = '';
-    r.onresult = (e: any) => {
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const t = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += t; else interim += t;
+    window.speechSynthesis?.cancel(); // do not record the assistant's own voice
+    setListening(true); setError(''); setInput('');
+    session.current = listen(r, {
+      onText: setInput,
+      onDone: (text, code) => {
+        setListening(false);
+        if (code) setError(speechErrorMessage(code, 'brave' in navigator));
+        else void send(text);
       }
-      setInput((finalText + interim).trim());
-    };
-    r.onerror = (e: any) => setError(e?.error === 'not-allowed' ? 'Trình duyệt chưa cho phép dùng micro.' : 'Không nhận được giọng nói: ' + (e?.error ?? 'lỗi'));
-    r.onend = () => { setListening(false); if (finalText.trim()) void send(finalText); };
-    setListening(true); setError('');
-    r.start();
+    });
   }
 
   const enabled = history?.assistant_enabled !== false;
