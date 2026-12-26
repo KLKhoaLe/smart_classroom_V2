@@ -227,7 +227,7 @@
     },
     {
       "parameters": {
-        "jsCode": "function body(name) {\n  const response = $(name).first().json;\n  if (!Number.isInteger(response.statusCode) || response.statusCode < 200 || response.statusCode >= 300) throw new Error(name + ': backend response không thành công.');\n  return response.body;\n}\nconst offlineAtCheck = body('POST Check Offline');\nconst expireResult = body('POST Expire Commands');\nconst allDevices = body('GET All Devices');\nif (!Array.isArray(offlineAtCheck)) throw new Error('Check Offline phải trả mảng trong body.');\nif (!Array.isArray(allDevices)) throw new Error('GET All Devices phải trả mảng trong body.');\nif (!expireResult || !Number.isInteger(expireResult.expired) || expireResult.expired < 0 || !Array.isArray(expireResult.commands) || expireResult.expired !== expireResult.commands.length) throw new Error('Response expire không hợp lệ.');\nconst checked_at = new Date().toISOString();\nconst enabled = allDevices.filter(d => d.enabled === true);\nconst byId = new Map(allDevices.map(d => [d.id, d]));\nconst online = enabled.filter(d => d.online === true);\nconst offline = enabled.filter(d => d.online === false);\nconst incidents = [];\nfor (const d of offline) {\n  incidents.push({\n    incident_candidate: true,\n    type: 'DEVICE_OFFLINE',\n    severity: 'HIGH',\n    title: 'Thiết bị mất kết nối: ' + d.code,\n    source: 'WF06',\n    event_key: 'WF06:OFFLINE:' + d.id + ':' + (d.last_seen ?? 'NEVER_SEEN'),\n    dedup_key: 'offline-' + d.id,\n    device_id: d.id,\n    device_code: d.code,\n    room: d.room_code,\n    observed_at: checked_at,\n    recovered: false,\n    details: {\n      last_seen: d.last_seen,\n      threshold_seconds: 90,\n      detected_at: checked_at\n    }\n  });\n}\nfor (const c of expireResult.commands) {\n  const id = c.command_id ?? c.id;\n  if (!id || !c.device_id) throw new Error('Expired command thiếu ID.');\n  const d = byId.get(c.device_id);\n  incidents.push({\n    incident_candidate: true,\n    type: 'COMMAND_FAILURE',\n    severity: 'MEDIUM',\n    title: 'Lệnh hết hạn trước khi được xác nhận',\n    source: 'WF06',\n    event_key: 'WF06:COMMAND_TIMEOUT:' + id,\n    dedup_key: 'timeout-' + id,\n    device_id: c.device_id,\n    device_code: d?.code ?? null,\n    room: d?.room_code ?? null,\n    command_id: id,\n    observed_at: checked_at,\n    recovered: false,\n    details: {\n      event_type: 'COMMAND_TIMEOUT',\n      command_id: id,\n      new_status: 'TIMED_OUT',\n      detected_at: checked_at\n    }\n  });\n}\nreturn [{json: {\n  workflow_version: 'V3',\n  success: true,\n  branch: 'scheduled_check',\n  threshold_seconds: 90,\n  total_enabled_devices: enabled.length,\n  online_count: online.length,\n  offline_count: offline.length,\n  offline_count_at_initial_check: offlineAtCheck.length,\n  online_devices: online.map(d => ({device_id: d.id, device_code: d.code, room: d.room_code, last_seen: d.last_seen})),\n  offline_devices: offline.map(d => ({device_id: d.id, device_code: d.code, room: d.room_code, last_seen: d.last_seen})),\n  expired_count: expireResult.expired,\n  expired_commands: expireResult.commands,\n  incidents,\n  has_incidents: incidents.length > 0,\n  incident_delivery: 'NOT_CONNECTED',\n  recovery_tracking: 'NOT_IMPLEMENTED',\n  checked_at\n}}];"
+        "jsCode": "function body(name) {\n  const response = $(name).first().json;\n  if (!Number.isInteger(response.statusCode) || response.statusCode < 200 || response.statusCode >= 300) throw new Error(name + ': backend response không thành công.');\n  return response.body;\n}\nconst offlineAtCheck = body('POST Check Offline');\nconst expireResult = body('POST Expire Commands');\nconst allDevices = body('GET All Devices');\nif (!Array.isArray(offlineAtCheck)) throw new Error('Check Offline phải trả mảng trong body.');\nif (!Array.isArray(allDevices)) throw new Error('GET All Devices phải trả mảng trong body.');\nif (!expireResult || !Number.isInteger(expireResult.expired) || expireResult.expired < 0 || !Array.isArray(expireResult.commands) || expireResult.expired !== expireResult.commands.length) throw new Error('Response expire không hợp lệ.');\nconst checked_at = new Date().toISOString();\nconst enabled = allDevices.filter(d => d.enabled === true);\nconst online = enabled.filter(d => d.online === true);\nconst offline = enabled.filter(d => d.online === false);\nconst incidents = [];\nfor (const d of offline) {\n  incidents.push({\n    incident_candidate: true,\n    type: 'DEVICE_OFFLINE',\n    severity: 'HIGH',\n    title: 'Thiết bị mất kết nối: ' + d.code,\n    source: 'WF06',\n    event_key: 'WF06:OFFLINE:' + d.id + ':' + (d.last_seen ?? 'NEVER_SEEN'),\n    dedup_key: 'offline-' + d.id,\n    device_id: d.id,\n    device_code: d.code,\n    room: d.room_code,\n    observed_at: checked_at,\n    recovered: false,\n    details: {\n      last_seen: d.last_seen,\n      threshold_seconds: 90,\n      detected_at: checked_at\n    }\n  });\n}\n// Lỗi lệnh do node Build Command Incidents xử lý: backend cũng tự đánh dấu quá hạn khi thiết bị nhận lệnh,\n// nên danh sách expire ở đây thường thiếu.\nreturn [{json: {\n  workflow_version: 'V3',\n  success: true,\n  branch: 'scheduled_check',\n  threshold_seconds: 90,\n  total_enabled_devices: enabled.length,\n  online_count: online.length,\n  offline_count: offline.length,\n  offline_count_at_initial_check: offlineAtCheck.length,\n  online_devices: online.map(d => ({device_id: d.id, device_code: d.code, room: d.room_code, last_seen: d.last_seen})),\n  offline_devices: offline.map(d => ({device_id: d.id, device_code: d.code, room: d.room_code, last_seen: d.last_seen})),\n  expired_count: expireResult.expired,\n  expired_commands: expireResult.commands,\n  incidents,\n  has_incidents: incidents.length > 0,\n  checked_at\n}}];"
       },
       "id": "97827d54-2cb8-44b0-b8d0-b0cc4addd35f",
       "name": "Process Health Results",
@@ -350,7 +350,7 @@
     },
     {
       "parameters": {
-        "url": "={{ (($env.BACKEND_BASE_URL || 'https://smart-classroom-backend-allm.onrender.com').replace(/\\/+$/, '')) + '/api/incidents?type=DEVICE_OFFLINE' }}",
+        "url": "={{ (($env.BACKEND_BASE_URL || 'https://smart-classroom-backend-allm.onrender.com').replace(/\\/+$/, '')) + '/api/incidents' }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -377,7 +377,7 @@
         608
       ],
       "id": "39231b8d-90ef-460e-9c1f-58cff0bee1e7",
-      "name": "GET Offline Incidents",
+      "name": "GET Incidents",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 1000
@@ -394,6 +394,54 @@
       ],
       "id": "449e0e95-8094-4421-b800-d9aebfaf7ff9",
       "name": "Build Recovery Candidates"
+    },
+    {
+      "parameters": {
+        "url": "={{ (($env.BACKEND_BASE_URL || 'https://smart-classroom-backend-allm.onrender.com').replace(/\\/+$/, '')) + '/api/commands' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $env.BACKEND_API_TOKEN ? 'Bearer ' + $env.BACKEND_API_TOKEN : '' }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1376,
+        800
+      ],
+      "id": "5b0f6c1e-7a52-4c0b-9d53-6e0a4f1c2d06",
+      "name": "GET Recent Commands",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Báo lệnh thất bại (thiết bị trả FAILED) và lệnh quá hạn; tự đóng khi lệnh sau của cùng thiết bị thành công.\nconst incidents = $('GET Incidents').first().json.body;\nconst response = $input.first().json;\nconst commands = response.body;\nif (response.statusCode !== 200 || !Array.isArray(commands) || !Array.isArray(incidents)) {\n  throw new Error('Không lấy được danh sách lệnh hoặc sự cố.');\n}\nconst WINDOW_MS = 10 * 60 * 1000;\nconst NAMES = { FAN: 'quạt', LIGHT: 'đèn', VENTILATION: 'thông gió', DEHUMIDIFIER: 'hút ẩm' };\nconst now = Date.now();\nconst known = incidents.filter(i => i.type === 'COMMAND_FAILURE');\nconst groups = new Map();\nfor (const c of commands) {\n  const key = c.device_id + '|' + c.command_type;\n  if (!groups.has(key)) groups.set(key, []);\n  groups.get(key).push(c);\n}\nconst out = [];\nfor (const list of groups.values()) {\n  list.sort((a, b) => Number(b.sequence) - Number(a.sequence));\n  const { device_id, device_code, command_type } = list[0];\n  const name = NAMES[command_type] || command_type;\n  const base = { source: 'WF06', type: 'COMMAND_FAILURE', device_id, dedup_key: 'command-' + command_type };\n\n  const failure = list.find(c => c.status === 'FAILED' || c.status === 'TIMED_OUT');\n  if (failure) {\n    const failed = failure.status === 'FAILED';\n    const time = Date.parse(failed ? failure.acknowledged_at : failure.expires_at);\n    // Mỗi lệnh chỉ báo một lần, kể cả khi WF05 đã báo hoặc người dùng đã đóng sự cố.\n    const reported = known.some(i => i.details?.command_id === failure.command_id);\n    if (Number.isFinite(time) && now - time <= WINDOW_MS && !reported) {\n      out.push({ json: {\n        ...base,\n        severity: failed ? 'CRITICAL' : 'WARNING',\n        title: failed\n          ? `Thiết bị ${device_code} báo lỗi khi điều khiển ${name}`\n          : `Thiết bị ${device_code} không phản hồi lệnh ${name}`,\n        event_key: 'WF06:COMMAND_' + failure.status + ':' + failure.command_id,\n        observed_at: new Date(time).toISOString(),\n        recovered: false,\n        details: {\n          source: 'WF06', command_id: failure.command_id, command_type,\n          sequence: Number(failure.sequence), action: failure.action, status: failure.status,\n          message: failure.ack_payload?.message ?? null\n        }\n      } });\n    }\n  }\n\n  const open = known.find(i => i.status !== 'RESOLVED' && i.device_id === device_id &&\n    i.details?.source === 'WF06' && i.details.command_type === command_type);\n  const success = open && list.find(c => c.status === 'ACK' && Number(c.sequence) > Number(open.details.sequence));\n  if (success) {\n    // Lệnh sau có thể thành công trước khi lệnh cũ quá hạn, nên không lùi trước mốc của sự cố.\n    const time = Math.max(Date.parse(success.acknowledged_at), Date.parse(open.last_seen) + 1);\n    out.push({ json: {\n      ...base,\n      severity: open.severity,\n      title: open.title,\n      event_key: 'WF06:COMMAND_RECOVERED:' + open.id + ':' + success.command_id,\n      observed_at: new Date(time).toISOString(),\n      recovered: true,\n      details: { source: 'WF06', incident_id: open.id, command_id: success.command_id, command_type }\n    } });\n  }\n}\nreturn out;\n"
+      },
+      "id": "c2f4a9b0-31d7-4e86-8a15-90b7d2e3f606",
+      "name": "Build Command Incidents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        800
+      ]
     }
   ],
   "pinData": {},
@@ -495,7 +543,7 @@
             "index": 0
           },
           {
-            "node": "GET Offline Incidents",
+            "node": "GET Incidents",
             "type": "main",
             "index": 0
           }
@@ -542,18 +590,45 @@
         ]
       ]
     },
-    "GET Offline Incidents": {
+    "Build Recovery Candidates": {
       "main": [
         [
           {
-            "node": "Build Recovery Candidates",
+            "node": "Send Incident to Flow 10",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build Recovery Candidates": {
+    "GET Incidents": {
+      "main": [
+        [
+          {
+            "node": "Build Recovery Candidates",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "GET Recent Commands",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Recent Commands": {
+      "main": [
+        [
+          {
+            "node": "Build Command Incidents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Command Incidents": {
       "main": [
         [
           {

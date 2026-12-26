@@ -86,6 +86,10 @@ export default function Records() {
   }, [room, status, severity, assigned]);
   useEffect(() => {
     void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 10000);
+    return () => clearInterval(timer);
   }, [load]);
   async function act(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -121,7 +125,9 @@ export default function Records() {
   const counts = useMemo(
     () => ({
       open: rows.filter((r) => r.status === "OPEN").length,
-      critical: rows.filter((r) => r.severity === "CRITICAL").length,
+      critical: rows.filter(
+        (r) => r.severity === "CRITICAL" && r.status !== "RESOLVED",
+      ).length,
     }),
     [rows],
   );

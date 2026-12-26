@@ -39,7 +39,7 @@ docker compose up -d --build     # lần đầu khoảng 5–10 phút
 docker compose ps                # tất cả phải ở trạng thái running/healthy
 docker compose logs -f backend   # phải thấy "Seed hoàn tất" rồi "API: http://localhost:3001/api"
 ```
-Backend tự chạy migration và seed mỗi lần khởi động. Cả hai thao tác chạy lại nhiều lần cũng không bị trùng dữ liệu.
+Backend tự chạy migration, seed và cài cấu hình giám sát (cho WF07–09) mỗi lần khởi động. Các thao tác này chạy lại nhiều lần cũng không bị trùng dữ liệu.
 
 ## 4. n8n — làm ngay sau bước 3
 1. Mở `https://n8n.<DOMAIN>` và **tạo tài khoản owner ngay**. Ai vào trang này đầu tiên sẽ thành owner.

@@ -77,6 +77,8 @@ export class MonitoringService {
   const recorded={...result,new_events:events,delivery_status:'PENDING_INTEGRATION',
     integration:{state_saved:true,proposal_saved:!!proposal,flow03_connected:false,wf10_connected:false}};
   await q.query('INSERT INTO duong_monitoring_results(flow,telemetry_id,device_id,result) VALUES($1,$2,$3,$4::jsonb)',[b.flow,b.telemetry_id,t.device_id,JSON.stringify(recorded)]);
+  // Results only guard against re-sent samples (max 30 s old); drop old rows so the table does not grow forever.
+  if(c.version%500===0)await q.query("DELETE FROM duong_monitoring_results WHERE device_id=$1 AND flow=$2 AND created_at<now()-interval '1 day'",[t.device_id,b.flow]);
   return {created:true,...recorded};
  });}
  async status(device:string){
